@@ -1,0 +1,72 @@
+name: Report a bug
+description: Tell us about an incorrect diagnostic, missed update, PHP environment, or VS Code integration problem.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping improve the VS Code extension. A small Blade example
+        and the Sheath output-channel message help us investigate quickly.
+
+  - type: textarea
+    id: blade
+    attributes:
+      label: Blade example
+      description: Share the smallest template that still shows the problem.
+      render: blade
+    validations:
+      required: true
+
+  - type: textarea
+    id: behavior
+    attributes:
+      label: What happened?
+      description: Tell us what you expected and what the extension did instead. Include the rule ID and message when available.
+      placeholder: |
+        Expected: the warning moves to line 4 after the edit.
+        Actual: the Problems panel still shows it on line 1.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include the command or editor action that triggers the problem.
+    validations:
+      required: true
+
+  - type: textarea
+    id: support
+    attributes:
+      label: Support report
+      description: Run `php artisan sheath:support` in the Laravel project and paste the output. Remove private paths if needed.
+      render: text
+    validations:
+      required: true
+
+  - type: textarea
+    id: output
+    attributes:
+      label: Sheath output
+      description: 'Run "Sheath: Show Output" and include the relevant messages. Remove secrets and private paths.'
+      render: text
+
+  - type: textarea
+    id: config
+    attributes:
+      label: Relevant configuration
+      description: Include Sheath settings, `sheath.phpCommand`, and relevant `config/sheath.php` values. Leave blank when using defaults.
+      render: text
+
+  - type: textarea
+    id: versions
+    attributes:
+      label: Editor versions
+      description: Share the VS Code and Sheath extension versions.
+      render: text
+      placeholder: |
+        VS Code: 1.x
+        Sheath extension: 1.x
+    validations:
+      required: true

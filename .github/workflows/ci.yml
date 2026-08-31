@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vscode-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            node: 20
+            php: '8.2'
+          - os: windows-latest
+            node: 22
+            php: '8.4'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+      - run: npm ci
+      - run: npm audit --omit=dev
+      - run: npm run format:check
+      - run: npm run test:unit
+      - run: xvfb-run -a npm run test:integration
+        if: runner.os == 'Linux'
+      - run: xvfb-run -a npm run test:integration:minimum
+        if: runner.os == 'Linux'
+      - run: npm run test:integration
+        if: runner.os == 'Windows'
+      - run: npm run package
+        if: runner.os == 'Linux'
+      - uses: actions/upload-artifact@v7
+        if: runner.os == 'Linux'
+        with:
+          name: sheath-vscode
+          path: '*.vsix'
+          if-no-files-found: error

@@ -1,0 +1,166 @@
+{
+  "name": "sheath",
+  "displayName": "Sheath",
+  "description": "Catch accessibility, security, Blade, SEO, performance, and markup problems as you edit Laravel templates.",
+  "version": "1.0.0",
+  "private": true,
+  "publisher": "stillat-llc",
+  "author": "John Koster",
+  "license": "SEE LICENSE IN LICENSE.md",
+  "icon": "sheath-icon.png",
+  "galleryBanner": {
+    "color": "#111318",
+    "theme": "dark"
+  },
+  "pricing": "Free",
+  "sponsor": {
+    "url": "https://github.com/sponsors/johnathonkoster"
+  },
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "extensionKind": [
+    "workspace"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false,
+      "description": "Sheath boots the Laravel application's Artisan command to calculate diagnostics."
+    },
+    "virtualWorkspaces": {
+      "supported": false
+    }
+  },
+  "categories": [
+    "Linters",
+    "Programming Languages"
+  ],
+  "keywords": [
+    "blade",
+    "blade linter",
+    "diagnostics",
+    "laravel",
+    "lint",
+    "php",
+    "sheath"
+  ],
+  "activationEvents": [
+    "workspaceContains:**/artisan"
+  ],
+  "main": "./out/extension.js",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/fortephp/sheath-vscode-extension.git"
+  },
+  "homepage": "https://github.com/fortephp/sheath-vscode-extension#readme",
+  "bugs": {
+    "url": "https://github.com/fortephp/sheath-vscode-extension/issues"
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "sheath.lintFile",
+        "title": "Lint Current File",
+        "category": "Sheath"
+      },
+      {
+        "command": "sheath.lintWorkspace",
+        "title": "Lint Workspace",
+        "category": "Sheath"
+      },
+      {
+        "command": "sheath.showOutput",
+        "title": "Show Output",
+        "category": "Sheath"
+      }
+    ],
+    "configuration": {
+      "title": "Sheath",
+      "properties": {
+        "sheath.enabled": {
+          "type": "boolean",
+          "default": true,
+          "scope": "resource",
+          "description": "Run Sheath and publish its diagnostics for Blade files."
+        },
+        "sheath.phpCommand": {
+          "type": "string",
+          "default": "",
+          "scope": "resource",
+          "markdownDescription": "PHP executable or command template. Use `{code}` where the Artisan path belongs. When empty, Sheath uses Laravel's configured PHP command and environment detection."
+        },
+        "sheath.runOnStartup": {
+          "type": "boolean",
+          "default": true,
+          "scope": "resource",
+          "description": "Lint each Laravel workspace once after activation so unopened files appear in Problems."
+        },
+        "sheath.lintOnChange": {
+          "type": "boolean",
+          "default": true,
+          "scope": "resource",
+          "description": "Lint unsaved Blade contents after edits."
+        },
+        "sheath.lintOnSave": {
+          "type": "boolean",
+          "default": true,
+          "scope": "resource",
+          "description": "Lint Blade files when they are saved."
+        },
+        "sheath.debounceMilliseconds": {
+          "type": "number",
+          "default": 400,
+          "minimum": 100,
+          "maximum": 5000,
+          "scope": "resource",
+          "description": "Delay before linting after an edit."
+        },
+        "sheath.timeoutMilliseconds": {
+          "type": "number",
+          "default": 60000,
+          "minimum": 1000,
+          "maximum": 300000,
+          "scope": "resource",
+          "description": "Maximum duration of one Sheath process."
+        },
+        "sheath.projectScanProcesses": {
+          "type": "number",
+          "default": 8,
+          "minimum": 1,
+          "maximum": 32,
+          "scope": "resource",
+          "description": "Maximum parallel Sheath processes for whole-project scans. Set to 1 to disable parallel scanning."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "clean": "node -e \"require('node:fs').rmSync('out', { recursive: true, force: true })\"",
+    "compile": "npm run clean && tsc -p ./",
+    "format": "prettier --write . --ignore-unknown",
+    "format:check": "prettier --check . --ignore-unknown",
+    "watch": "tsc -p ./ --watch",
+    "test": "npm run test:unit",
+    "test:unit": "npm run compile && node --test \"out/test/**/*.test.js\"",
+    "test:integration": "npm run compile && vscode-test --fail-zero --forbid-only --forbid-pending",
+    "test:integration:minimum": "npm run compile && vscode-test --code-version 1.85.0 --fail-zero --forbid-only --forbid-pending",
+    "test:all": "npm run test:unit && npm run test:integration && npm run test:integration:minimum",
+    "package": "vsce package --no-dependencies"
+  },
+  "devDependencies": {
+    "@types/mocha": "^10.0.10",
+    "@types/node": "^18.19.130",
+    "@types/vscode": "1.85.0",
+    "@vscode/test-cli": "^0.0.15",
+    "@vscode/test-electron": "^3.1.0",
+    "@vscode/vsce": "^3.9.2",
+    "mocha": "^11.8.0",
+    "prettier": "3.9.6",
+    "typescript": "^5.7.2"
+  },
+  "overrides": {
+    "diff": "^8.0.3",
+    "serialize-javascript": "^7.0.5"
+  }
+}

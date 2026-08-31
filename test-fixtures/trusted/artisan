@@ -1,0 +1,61 @@
+<?php
+
+$report = static fn (string $filePath, int $line = 1): array => [
+    'schemaVersion' => 1,
+    'results' => [[
+        'filePath' => $filePath,
+        'violations' => [[
+            'ruleId' => 'integration-rule',
+            'message' => 'Integration diagnostic',
+            'severity' => 'warning',
+            'filePath' => $filePath,
+            'line' => $line,
+            'column' => 1,
+            'endLine' => $line,
+            'endColumn' => 5,
+        ]],
+    ]],
+];
+
+if (($argv[1] ?? null) === 'sheath:editor') {
+    $startCountFile = __DIR__ . DIRECTORY_SEPARATOR . 'editor-start-count';
+    $startCount = is_file($startCountFile) ? (int) file_get_contents($startCountFile) : 0;
+    file_put_contents($startCountFile, (string) ($startCount + 1));
+    fwrite(STDOUT, json_encode([
+        'type' => 'ready',
+        'protocolVersion' => 1,
+        'reportSchemaVersion' => 1,
+    ]) . PHP_EOL);
+    while (($line = fgets(STDIN)) !== false) {
+        $request = json_decode($line, true);
+        if (($request['type'] ?? null) === 'shutdown') {
+            break;
+        }
+        $source = $request['source'] ?? '';
+        $offset = strpos($source, '<img>');
+        $lineNumber = $offset === false ? 1 : substr_count(substr($source, 0, $offset), "\n") + 1;
+        fwrite(STDOUT, json_encode([
+            'type' => 'result',
+            'id' => $request['id'],
+            'report' => $report($request['filePath'], $lineNumber),
+        ]) . PHP_EOL);
+    }
+    if (is_file(__DIR__ . DIRECTORY_SEPARATOR . 'editor-restart-requested')) {
+        touch(__DIR__ . DIRECTORY_SEPARATOR . 'editor-stopped');
+    }
+    exit(0);
+}
+
+touch(__DIR__ . DIRECTORY_SEPARATOR . 'scan-started');
+$scanRelease = __DIR__ . DIRECTORY_SEPARATOR . 'scan-release';
+$deadline = microtime(true) + 20;
+while (! is_file($scanRelease) && microtime(true) < $deadline) {
+    usleep(10_000);
+}
+if (! is_file($scanRelease)) {
+    fwrite(STDERR, 'Timed out waiting for the integration test to release the scan.');
+    exit(2);
+}
+fwrite(STDOUT, json_encode($report('resources/views/test.blade.php')));
+touch(__DIR__ . DIRECTORY_SEPARATOR . 'scan-finished');
+exit(1);
