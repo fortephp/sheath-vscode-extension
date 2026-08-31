@@ -13,6 +13,7 @@ src/**
 node_modules/**
 tsconfig.json
 package-lock.json
+scripts/**
 *.vsix
 **/*.map
 **/*.test.js
