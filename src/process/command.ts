@@ -1,6 +1,7 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { buildTemplateCommand, type PhpRuntime } from '../laravel/phpRuntime';
 import { parseSheathReport, type SheathReport } from '../protocol/report';
+import { isSheathUnavailable, SheathUnavailableError } from './unavailable';
 
 export const DEFAULT_MAX_OUTPUT_BYTES = 32 * 1024 * 1024;
 
@@ -96,6 +97,10 @@ export function startSheathProcess(options: SheathProcessOptions): RunningSheath
                 }
                 const stdout = stdoutChunks.join('');
                 const stderr = stderrChunks.join('');
+                if (code !== 0 && isSheathUnavailable(`${stdout}\n${stderr}`)) {
+                    reject(new SheathUnavailableError());
+                    return;
+                }
                 if (code !== 0 && code !== 1) {
                     reject(
                         new Error(

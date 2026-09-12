@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.1 - 2026-09-12
+
+- Quietly skip projects where Artisan reports that Sheath is unavailable, and retry after PHP or Composer files change.
+
 ## 1.0.0 - 2026-08-31
 
 - Add trusted-workspace Sheath diagnostics for saved and unsaved Blade files.

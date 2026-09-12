@@ -2,7 +2,7 @@
   "name": "sheath",
   "displayName": "Sheath",
   "description": "Catch accessibility, security, Blade, SEO, performance, and markup problems as you edit Laravel templates.",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "publisher": "stillat-llc",
   "author": "John Koster",

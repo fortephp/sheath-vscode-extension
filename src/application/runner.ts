@@ -8,6 +8,7 @@ import type { SheathReport } from '../protocol/report';
 import { SheathProcessCancelledError, startSheathProcess, type RunningSheathProcess } from '../process/command';
 import { SheathEditorProcess, SheathEditorRequestError } from '../process/editor';
 import type { ProjectFailureTracker } from './failureTracker';
+import { SheathUnavailableError } from '../process/unavailable';
 
 interface SheathRunBaseOptions {
     project: LaravelProject;
@@ -23,6 +24,8 @@ export class SheathRunner {
     private readonly queue = new LatestRunQueue();
     private readonly runtimeCache = new Map<string, Promise<PhpRuntime>>();
     private readonly editorProcesses = new Map<string, SheathEditorProcess>();
+    private readonly unavailableProjects = new Set<string>();
+    private availabilityGeneration = 0;
     private disposed = false;
 
     constructor(
@@ -37,13 +40,32 @@ export class SheathRunner {
             if (this.disposed || !this.queue.isCurrent(options.key, version)) {
                 return undefined;
             }
+            if (this.unavailableProjects.has(options.project.root)) {
+                return undefined;
+            }
             if (!options.force && this.failures.isBackedOff(options.project.root)) {
                 this.output.debug(
                     `Skipping Sheath for ${path.basename(options.project.root)} during the failure backoff.`,
                 );
                 return undefined;
             }
-            return this.execute(options, version);
+            const availabilityGeneration = this.availabilityGeneration;
+            try {
+                return await this.execute(options, version);
+            } catch (error) {
+                if (error instanceof SheathUnavailableError) {
+                    // An installation/configuration change may have happened while Artisan was starting.
+                    if (availabilityGeneration !== this.availabilityGeneration) {
+                        return undefined;
+                    }
+                    this.unavailableProjects.add(options.project.root);
+                    this.output.debug(
+                        `Sheath is unavailable in ${options.project.root}; skipping lint requests until PHP or Composer files change.`,
+                    );
+                    return undefined;
+                }
+                throw error;
+            }
         });
     }
 
@@ -58,6 +80,7 @@ export class SheathRunner {
     }
 
     reset(): void {
+        this.availabilityGeneration++;
         this.queue.invalidateAll();
         for (const process of this.processes.values()) {
             process.cancel();
@@ -68,9 +91,12 @@ export class SheathRunner {
         }
         this.editorProcesses.clear();
         this.runtimeCache.clear();
+        this.unavailableProjects.clear();
     }
 
     invalidateEditor(root: string): void {
+        this.availabilityGeneration++;
+        this.unavailableProjects.delete(root);
         this.removeEditor(root);
     }
 

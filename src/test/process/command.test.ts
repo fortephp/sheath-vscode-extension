@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import * as path from 'node:path';
 import test from 'node:test';
 import { SheathProcessCancelledError, startSheathProcess } from '../../process/command';
+import { SheathUnavailableError } from '../../process/unavailable';
 
 function fixture(t: test.TestContext, source: string): { root: string; artisan: string } {
     const root = mkdtempSync(path.join(tmpdir(), 'sheath-vscode-'));
@@ -14,6 +15,38 @@ function fixture(t: test.TestContext, source: string): { root: string; artisan: 
 }
 
 const runtime = { kind: 'executable' as const, command: process.execPath, source: 'test Node runtime' };
+
+for (const stream of ['stdout', 'stderr']) {
+    test(`classifies missing Sheath on ${stream} before parsing a scan report`, async (t) => {
+        const { root, artisan } = fixture(
+            t,
+            `process.${stream}.write('\\n  ERROR  There are no commands defined in the "sheath" namespace.\\n'); process.exitCode = 1;`,
+        );
+        const running = startSheathProcess({
+            runtime,
+            artisan,
+            args: ['sheath:lint'],
+            cwd: root,
+            timeoutMilliseconds: 5000,
+        });
+        await assert.rejects(running.result, SheathUnavailableError);
+    });
+}
+
+test('still rejects unrelated non-JSON startup failures', async (t) => {
+    const { root, artisan } = fixture(t, `console.log('ERROR Database connection failed'); process.exitCode = 1;`);
+    const running = startSheathProcess({
+        runtime,
+        artisan,
+        args: ['sheath:lint'],
+        cwd: root,
+        timeoutMilliseconds: 5000,
+    });
+    await assert.rejects(
+        running.result,
+        (error: unknown) => error instanceof Error && !(error instanceof SheathUnavailableError),
+    );
+});
 
 test('passes stdin, accepts diagnostic exit code 1, and parses JSON', async (t) => {
     const { root, artisan } = fixture(

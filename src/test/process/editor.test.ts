@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import * as path from 'node:path';
 import test from 'node:test';
 import { SheathEditorProcess, SheathEditorProtocolError, SheathEditorRequestError } from '../../process/editor';
+import { SheathUnavailableError } from '../../process/unavailable';
 
 const runtime = { kind: 'executable' as const, command: process.execPath, source: 'test Node runtime' };
 
@@ -46,6 +47,27 @@ function cleanUp(t: test.TestContext, editor: SheathEditorProcess, root: string)
         rmSync(root, { recursive: true, force: true });
     });
 }
+
+for (const stream of ['stdout', 'stderr']) {
+    for (const newline of ['', '\n']) {
+        test(`classifies missing editor on ${stream} with ${newline ? 'a newline' : 'EOF'}`, async (t) => {
+            const message = `\n  ERROR  Command "sheath:editor" is not defined.${newline}`;
+            const { root, artisan } = fixture(
+                `process.${stream}.write(${JSON.stringify(message)}); process.exitCode = 1;`,
+            );
+            const editor = new SheathEditorProcess({ runtime, artisan, cwd: root, timeoutMilliseconds: 5000 });
+            cleanUp(t, editor, root);
+            await assert.rejects(editor.lint('view.blade.php', ''), SheathUnavailableError);
+        });
+    }
+}
+
+test('still reports unrelated non-JSON editor startup errors', async (t) => {
+    const { root, artisan } = fixture(`console.log('ERROR Database connection failed'); process.exitCode = 1;`);
+    const editor = new SheathEditorProcess({ runtime, artisan, cwd: root, timeoutMilliseconds: 5000 });
+    cleanUp(t, editor, root);
+    await assert.rejects(editor.ready, SheathEditorProtocolError);
+});
 
 test('reuses one editor process for multiple lint requests', async (t) => {
     const { root, artisan } = fixture();

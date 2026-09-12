@@ -3,6 +3,7 @@ import { validateSheathReport, type SheathReport } from '../protocol/report';
 import { EDITOR_PROTOCOL_VERSION, REPORT_SCHEMA_VERSION } from '../protocol/version';
 import type { PhpRuntime } from '../laravel/phpRuntime';
 import { DEFAULT_MAX_OUTPUT_BYTES, spawnRuntime, terminateProcessTree } from './command';
+import { isSheathUnavailable, SheathUnavailableError } from './unavailable';
 
 export class SheathEditorRequestError extends Error {
     constructor(message: string) {
@@ -79,6 +80,10 @@ export class SheathEditorProcess {
             this.closed = true;
             if (!this.disposed) {
                 const stderr = this.stderrBuffer.trim();
+                if (!this.readySettled && isSheathUnavailable(`${this.stdoutBuffer}\n${stderr}`)) {
+                    this.fail(new SheathUnavailableError());
+                    return;
+                }
                 this.fail(
                     new SheathEditorProtocolError(
                         `Sheath editor exited with code ${code ?? 'unknown'}.${stderr ? ` ${stderr}` : ''}`,
@@ -159,6 +164,10 @@ export class SheathEditorProcess {
     }
 
     private handleLine(line: string): void {
+        if (!this.readySettled && isSheathUnavailable(line)) {
+            this.fail(new SheathUnavailableError());
+            return;
+        }
         let parsed: unknown;
         try {
             parsed = JSON.parse(line);
